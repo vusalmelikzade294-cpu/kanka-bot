@@ -1,42 +1,50 @@
 import os
-import asyncio
 import threading
 from flask import Flask
-from telegram import Update
-from telegram.ext import Application, CommandHandler, MessageHandler, filters, ContextTypes
+import telebot
+import random
 
 TOKEN = os.environ.get("BOT_TOKEN")
+bot = telebot.TeleBot(TOKEN)
 
-web_app = Flask(__name__)
+app = Flask(__name__)
 
-@web_app.route('/')
+@app.route('/')
 def home():
-    return "Bot is alive!"
+    return "Bot işləyir kanka!"
 
-async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text("Ayə kanka, mən gəldim 😎 Nə var nə yox? Yaz görüm, söhbət edək.")
+SOYUSLER = [
+    "Ay səni şirin, get dərsini oxu kanka 😂",
+    "Sənə nə deyim e, sən özün bir dənəsən 😅",
+    "Ay kanka sən hələ də burdasan? Get yat da 😂",
+    "Səni görən kimi telefonum dondu e 😭😂",
+    "Kanka sən elə bil WiFi-siz telefonsan, heç bir işə yaramırsan 😂",
+    "Ay səni ağıllı, get güzgüyə bax, özün güləcəksən 😂"
+]
 
-async def cavab(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    text = update.message.text.lower()
+@bot.message_handler(commands=['start'])
+def start(message):
+    bot.reply_to(message, "Salam kanka! 😎 Mən Soy Məni Kanka botuyam.\n\nMənə 'salam' yaz, ya da 'söy məni' yaz, gör nə olur 😂")
+
+@bot.message_handler(func=lambda m: True)
+def cavab(message):
+    text = message.text.lower()
+
     if "salam" in text:
-        await update.message.reply_text("Aleykum salam kanka, xoş gəldin! Necəsən?")
+        bot.reply_to(message, "Salam kanka! Necəsən? 😎")
     elif "necəsən" in text or "necesen" in text:
-        await update.message.reply_text("Yaxşıyam kanka, sən necəsən? Sən yazanda keyfim açılır.")
+        bot.reply_to(message, "Yaxşıyam kanka, sən necəsən? 😄")
+    elif "söy" in text or "soy" in text:
+        bot.reply_to(message, random.choice(SOYUSLER))
     elif "kim" in text:
-        await update.message.reply_text("Mən sənin kanka botunam, Vüsal düzəltdi məni.")
+        bot.reply_to(message, "Mən Soy Məni Kanka botuyam, səni söymək üçün burdayam 😂")
     else:
-        await update.message.reply_text(f"Dediyini eşitdim kanka: {update.message.text} 😄 Davam elə, qulaq asıram.")
+        bot.reply_to(message, "Nə dedin kanka? Mənə 'söy məni' yaz 😂")
 
 def run_bot():
-    loop = asyncio.new_event_loop()
-    asyncio.set_event_loop(loop)
-    app = Application.builder().token(TOKEN).build()
-    app.add_handler(CommandHandler("start", start))
-    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, cavab))
-    print("Bot işləyir...")
-    loop.run_until_complete(app.run_polling())
+    bot.polling(none_stop=True)
 
 if __name__ == "__main__":
-    threading.Thread(target=run_bot, daemon=True).start()
+    threading.Thread(target=run_bot).start()
     port = int(os.environ.get("PORT", 10000))
-    web_app.run(host="0.0.0.0", port=port)
+    app.run(host="0.0.0.0", port=port)
